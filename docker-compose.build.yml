@@ -1,0 +1,15 @@
+services:
+  build:
+    image: node:24.14.1
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+    command: >
+      sh -c "
+        hostname &&
+        mkdir -p /tmp/build &&
+        cp -r /app/src /app/package*.json /app/tsconfig.json /tmp/build/ &&
+        cd /tmp/build &&
+        npm ci &&
+        npm run build
+      "

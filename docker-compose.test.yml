@@ -1,0 +1,15 @@
+services:
+  test:
+    image: node:24.14.1
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+    command: >
+      sh -c "
+        hostname &&
+        mkdir -p /tmp/test &&
+        cp -r /app/src /app/tests /app/package*.json /app/tsconfig.json /app/jest.config.cjs /tmp/test/ &&
+        cd /tmp/test &&
+        npm ci &&
+        npm test
+      "

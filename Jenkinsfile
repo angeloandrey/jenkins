@@ -1,37 +1,52 @@
 pipeline {
-    agent none
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+    }
 
     stages {
         stage('Build') {
-            agent {
-                docker {
-                    image 'node:24.14.1'
-                }
-            }
-
             steps {
-                sh 'hostname'
-                sh 'npm ci'
-                sh 'npm run build'
-            }
-        }
-
-        stage('Test') {
-            agent {
-                docker {
-                    image 'node:24.14.1'
-                }
-            }
-
-            steps {
-                sh 'hostname'
-                sh 'npm ci'
-                sh 'npm test'
+                sh '''
+                    docker compose -f docker-compose.build.yml up \
+                        --abort-on-container-exit \
+                        --exit-code-from build
+                '''
             }
 
             post {
                 always {
-                    junit 'junit.xml'
+                    sh 'docker compose -f docker-compose.build.yml down'
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh 'rm -f junit.xml'
+
+                sh '''
+                    docker compose -f docker-compose.test.yml up \
+                        --abort-on-container-exit \
+                        --exit-code-from test
+                '''
+            }
+
+            post {
+                always {
+                    script {
+                        try {
+                            sh '''
+                                docker compose -f docker-compose.test.yml cp \
+                                    test:/tmp/test/junit.xml ./junit.xml
+                            '''
+
+                            junit 'junit.xml'
+                        } finally {
+                            sh 'docker compose -f docker-compose.test.yml down'
+                        }
+                    }
                 }
             }
         }
